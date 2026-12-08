@@ -1,17 +1,15 @@
-"""Checks the Lesson 1 calculation on four hand-written readings."""
-
 from datetime import date
 
 import pytest
 from pyspark.sql import SparkSession
 
-from lesson_01 import api_stamp, hourly_wind, read_wind, write_jsonl
+from hourly_wind import api_stamp, hourly_wind, read_wind, write_jsonl
 
 
 @pytest.fixture(scope="module")
 def spark():
     session = (
-        SparkSession.builder.appName("eirgrid-lesson-01-test")
+        SparkSession.builder.appName("roi-wind-hourly-test")
         .master("local[1]")
         .config("spark.ui.enabled", "false")
         .config("spark.sql.shuffle.partitions", "1")
@@ -42,8 +40,7 @@ def test_write_jsonl_splits_the_blob(tmp_path):
 
 
 def test_hourly_average_and_forecast_error(spark, tmp_path):
-    # Two hours. The first hour has two readings so the average is easy to check.
-    # 00:00 and 00:15 -> actual avg (100+200)/2 = 150, forecast avg 80, error 70.
+    # 00:00 and 00:15 -> actual (100+200)/2 = 150, forecast 80, error 70.
     # 01:00 -> actual 40, forecast 50, error -10.
     jsonl = tmp_path / "wind.jsonl"
     jsonl.write_text(
