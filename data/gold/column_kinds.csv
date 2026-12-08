@@ -1,0 +1,19 @@
+column,kind,meaning
+demand_mw,measured,"All-island system demand in MW, as published."
+wind_mw,measured,"All-island wind generation in MW, as published."
+solar_mw_measured,measured,"All-island solar in MW, as published. A negative stays negative. A blank stays blank."
+solar_mw_corrected,derived,"Published solar, with a negative reading set to 0. A blank stays blank. This 0 corrects the meter. It is not a confirmed night-time measurement."
+hydro_mw,measured,"All-island hydro in MW, as published."
+battery_mw,measured,"All-island batteries in MW. Positive is discharge. Blank before the series starts, and blank if a later cell is empty."
+moyle_mw,measured,Moyle flow in MW. Positive is an import into Northern Ireland.
+ewic_mw,measured,EWIC flow in MW. Positive is an import into Ireland. Blank for all of 2022 in this workbook.
+greenlink_mw,measured,Greenlink flow in MW. Positive is an import. Blank until 29 January 2025 in this workbook.
+interconnector_net_mw,derived,Moyle + EWIC + Greenlink. Null if any one of the three is null. I do not fill the gap with zero.
+conventional_mw,derived,"Demand minus wind, corrected solar, hydro, batteries and the interconnector net. Null if any of those inputs is null. This is the thermal remainder, not a metered gas or coal figure."
+snsp,measured,"System non-synchronous penetration as a fraction, as published."
+co2_g_per_kwh,measured,All-island CO2 intensity in g/kWh from the EirGrid dashboard archive. Blank where that archive has no value.
+co2_tonnes,derived,Intensity times demand energy for that quarter hour. I reconstructed it. It is not a separate emissions meter.
+renewable_share,derived,"(Wind + corrected solar + hydro) / demand, only when all four are present."
+co2_predicted_g_per_kwh,predicted,CO2 intensity from the linear model. Not a measurement.
+wind_forecast_mw,forecast,EirGrid wind forecast from the live dashboard. Not an outturn.
+solar_forecast_mw,forecast,EirGrid solar forecast from the live dashboard. Not an outturn.
