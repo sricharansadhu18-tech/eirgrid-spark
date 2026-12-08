@@ -1,0 +1,247 @@
+{
+  "lines": [
+    "The quarter-hourly files give me 169,440 all-island intervals from 2022-01-01 00:00:00 to 2026-10-31 23:45:00 Irish local time. 134,400 of those rows have a full generation mix.",
+    "Average demand over that span is 4,643 MW. The highest 15-minute demand is 7,493 MW at 2025-01-08 17:30:00 local time.",
+    "Average demand moved from 4,455 MW in 2022 to 4,762 MW in 2025, a change of 6.9%. 2026 in this download only runs through 2026-10-31, so I do not treat it as a full year.",
+    "Weekdays average 4,770 MW and weekends average 4,327 MW, which is 9.3% lower than weekdays.",
+    "Average demand by season is Winter 5,061 MW, Spring 4,599 MW, Summer 4,276 MW, Autumn 4,677 MW.",
+    "Across the day, demand is highest around 17:00 local (5,418 MW) and lowest around 04:00 (3,633 MW).",
+    "Over the whole period, wind supplied 33.6% of demand, solar 2.1% and hydro 1.6%. Wind, solar and hydro together were 37.4% of demand. I leave imports out of that renewable share, because I cannot see what was generated in Britain.",
+    "On intervals with a full mix, the conventional remainder was 49.1% of demand, net interconnector flow was 13.5% (positive means imports), and batteries were -0.1%.",
+    "EWIC is blank for every interval in 2022 in the quarter-hourly workbook, so I do not calculate conventional generation or the interconnector share for that year. I do not fill EWIC with zero. Demand, wind, solar and hydro for 2022 stay in the tables.",
+    "All-island generation plus net interconnector imports sits about 53 MW above demand on average. Conventional generation is the demand remainder, so it absorbs that gap. The lowest remainder on a complete interval was 670 MW.",
+    "The 15-minute conventional column is mostly gas, but I do not split it into gas and coal. The annual all-island fuel mix in the summary workbook puts gas at 45.0% of demand in 2024 and coal at 1.4%. In 2025 gas was 41.9% and coal was 0.5%. That yearly mix is a different table. I do not apply it to individual quarter hours.",
+    "Battery power is in the workbook from 2024. While it is reported, the average is -10.0 MW (positive means discharging). Greenlink is in the workbook from 2025. While it is reported, the average flow is 338.1 MW. Before the first measured value I use zero in the balance and leave the measured column empty.",
+    "Average SNSP is 46.0%. The workbook stores SNSP as a fraction, and I multiply by 100.",
+    "The windiest full day by average wind output is 2025-02-18 at 4,091 MW. The calmest is 2022-08-27 at 45 MW.",
+    "The windiest week starts 2025-02-17 at 3,573 MW. The calmest week starts 2022-08-08 at 147 MW.",
+    "15-minute CO2 intensity is available for 38,680 intervals, from 2025-08-28 23:00:00 to 2026-10-31 23:45:00 local time. On hours with a reading, intensity averages 174 g/kWh. The correlation between hourly renewable share and CO2 intensity is -0.80.",
+    "Hours with renewable share under 20% average 231 g/kWh (2,151 hours). Hours at 60% or more average 131 g/kWh (2,124 hours).",
+    "The longest hole inside that 15-minute CO2 record is about 26 days, from 2026-06-06 21:00 UTC to 2026-07-02 22:00 UTC.",
+    "Those 15-minute CO2 values come from the Solas33 mirror of the Smart Grid Dashboard, joined on Irish local time. They are not in the quarter-hourly workbooks. Tonnes are intensity times all-island demand for that quarter hour. I leave the intensity blank where the mirror has no row.",
+    "When I asked the dashboard chart API for CO2 on 01-Jan-2026, it returned 0 rows (HTTP 200). DashboardService returned HTTP 503.",
+    "SEAI's annual CO2 intensity for electricity generation in Ireland, from the EirGrid summary workbook, is 2022 330 g/kWh, 2023 253 g/kWh, 2024 224 g/kWh, 2025 197 g/kWh. That is one number per year for Ireland, not the all-island 15-minute series.",
+    "The quarter-hourly workbooks contain 0 negative all-island solar readings. I still floor solar on the 15-minute row, before the hourly average. On the dashboard mirror, all-island solar ranges from -167.0 MW to 1,402.0 MW."
+  ],
+  "numbers": {
+    "by_year": [
+      {
+        "year": 2022,
+        "demand_avg_mw": 4454.7,
+        "demand_mwh": 39023149.2,
+        "renewable_share": 0.3698,
+        "wind_share": 0.35,
+        "solar_share": 0.0034,
+        "hydro_share": 0.0164,
+        "conventional_share": null,
+        "ic_net_share": null,
+        "intervals": 35040,
+        "complete_intervals": 0
+      },
+      {
+        "year": 2023,
+        "demand_avg_mw": 4530.5,
+        "demand_mwh": 39687222.6,
+        "renewable_share": 0.3802,
+        "wind_share": 0.346,
+        "solar_share": 0.0124,
+        "hydro_share": 0.0218,
+        "conventional_share": 0.5274,
+        "ic_net_share": 0.0923,
+        "intervals": 35040,
+        "complete_intervals": 35040
+      },
+      {
+        "year": 2024,
+        "demand_avg_mw": 4660.6,
+        "demand_mwh": 40938447.4,
+        "renewable_share": 0.3598,
+        "wind_share": 0.3241,
+        "solar_share": 0.0186,
+        "hydro_share": 0.0171,
+        "conventional_share": 0.5157,
+        "ic_net_share": 0.1252,
+        "intervals": 35136,
+        "complete_intervals": 35136
+      },
+      {
+        "year": 2025,
+        "demand_avg_mw": 4762.1,
+        "demand_mwh": 41716077.1,
+        "renewable_share": 0.3688,
+        "wind_share": 0.3266,
+        "solar_share": 0.0283,
+        "hydro_share": 0.0139,
+        "conventional_share": 0.4737,
+        "ic_net_share": 0.1601,
+        "intervals": 35040,
+        "complete_intervals": 35040
+      },
+      {
+        "year": 2026,
+        "demand_avg_mw": 4842.2,
+        "demand_mwh": 35328835.8,
+        "renewable_share": 0.3948,
+        "wind_share": 0.3359,
+        "solar_share": 0.046,
+        "hydro_share": 0.0129,
+        "conventional_share": 0.4416,
+        "ic_net_share": 0.1655,
+        "intervals": 29184,
+        "complete_intervals": 29184
+      }
+    ],
+    "by_season": [
+      {
+        "season": "Autumn",
+        "demand_avg_mw": 4676.7
+      },
+      {
+        "season": "Spring",
+        "demand_avg_mw": 4598.6
+      },
+      {
+        "season": "Summer",
+        "demand_avg_mw": 4275.7
+      },
+      {
+        "season": "Winter",
+        "demand_avg_mw": 5061.5
+      }
+    ],
+    "by_hour": [
+      {
+        "local_hour": 0,
+        "demand_avg_mw": 3968.1
+      },
+      {
+        "local_hour": 1,
+        "demand_avg_mw": 3802.3
+      },
+      {
+        "local_hour": 2,
+        "demand_avg_mw": 3754.6
+      },
+      {
+        "local_hour": 3,
+        "demand_avg_mw": 3673.7
+      },
+      {
+        "local_hour": 4,
+        "demand_avg_mw": 3632.9
+      },
+      {
+        "local_hour": 5,
+        "demand_avg_mw": 3698.0
+      },
+      {
+        "local_hour": 6,
+        "demand_avg_mw": 4034.0
+      },
+      {
+        "local_hour": 7,
+        "demand_avg_mw": 4586.7
+      },
+      {
+        "local_hour": 8,
+        "demand_avg_mw": 4932.4
+      },
+      {
+        "local_hour": 9,
+        "demand_avg_mw": 5095.5
+      },
+      {
+        "local_hour": 10,
+        "demand_avg_mw": 5103.5
+      },
+      {
+        "local_hour": 11,
+        "demand_avg_mw": 5088.1
+      },
+      {
+        "local_hour": 12,
+        "demand_avg_mw": 5090.0
+      },
+      {
+        "local_hour": 13,
+        "demand_avg_mw": 5020.5
+      },
+      {
+        "local_hour": 14,
+        "demand_avg_mw": 4958.5
+      },
+      {
+        "local_hour": 15,
+        "demand_avg_mw": 4992.5
+      },
+      {
+        "local_hour": 16,
+        "demand_avg_mw": 5174.9
+      },
+      {
+        "local_hour": 17,
+        "demand_avg_mw": 5417.5
+      },
+      {
+        "local_hour": 18,
+        "demand_avg_mw": 5406.7
+      },
+      {
+        "local_hour": 19,
+        "demand_avg_mw": 5286.0
+      },
+      {
+        "local_hour": 20,
+        "demand_avg_mw": 5117.9
+      },
+      {
+        "local_hour": 21,
+        "demand_avg_mw": 4874.2
+      },
+      {
+        "local_hour": 22,
+        "demand_avg_mw": 4521.1
+      },
+      {
+        "local_hour": 23,
+        "demand_avg_mw": 4211.6
+      }
+    ],
+    "shares": {
+      "wind": 0.3363004755738101,
+      "solar": 0.021322704342761897,
+      "hydro": 0.016482317977121783,
+      "battery": -0.0013102156952753314,
+      "ic_net": 0.13521042008397918,
+      "conventional": 0.49093641881320527,
+      "renewable": 0.37410549787945846
+    },
+    "facts": {
+      "rows": 169440,
+      "complete_rows": 134400,
+      "solar_negative_rows": 0,
+      "co2_rows": 38680,
+      "start_local": "2022-01-01 00:00:00",
+      "end_local": "2026-10-31 23:45:00",
+      "co2_start_local": "2025-08-28 23:00:00",
+      "co2_end_local": "2026-10-31 23:45:00",
+      "balance_gap_mw": 53.20044014260904,
+      "conventional_min_mw": 670.0150000000001,
+      "snsp_avg_pct": 46.044451723323625,
+      "battery_avg_when_reported_mw": -10.015634272277712,
+      "greenlink_avg_when_reported_mw": 338.10871470357944,
+      "peak_demand_mw": 7492.687,
+      "peak_demand_local": "2025-01-08 17:30:00",
+      "peak_wind_mw": 731.319,
+      "peak_renewable_share": 0.11869159888835606
+    },
+    "fuel_all_island_2024": {
+      "gas": 0.4499955805827548,
+      "coal": 0.0143838277037908
+    },
+    "fuel_all_island_2025": {
+      "gas": 0.4194343029682404,
+      "coal": 0.0053031811893335
+    }
+  }
+}

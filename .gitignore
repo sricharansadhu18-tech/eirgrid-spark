@@ -12,3 +12,11 @@ dist/
 build/
 spark-warehouse/
 metastore_db/
+
+# Raw downloads are large and can be fetched again.
+data/bronze/
+data/landing/
+data/silver/
+data/raw/
+data/processed/
+*.xlsx

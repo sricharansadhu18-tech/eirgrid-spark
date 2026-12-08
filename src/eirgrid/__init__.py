@@ -1,11 +1,3 @@
-"""Hourly Ireland grid figures from the EirGrid 15-minute feed."""
+"""All-island electricity figures from EirGrid's quarter-hourly system files."""
 
-__all__ = ["recommend_mode"]
-
-
-def __getattr__(name: str):
-    if name == "recommend_mode":
-        from eirgrid.recommend import recommend_mode
-
-        return recommend_mode
-    raise AttributeError(name)
+__all__: list[str] = []

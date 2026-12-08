@@ -1,62 +1,93 @@
 # Notes
 
-## Data
+## What I am measuring
 
-EirGrid publishes the 15-minute system figures. The dashboard download was returning 503, so I used the November 2026 extract:
+System demand, not household meters. EirGrid's system demand is the electricity production required to meet national consumption, including losses. I use the all-island demand column.
 
-https://data.solas33.com/v1/eirgrid/grid_15min/2026-11.csv
+## Files
 
-Same feed. 1 Nov 00:00 wind for ROI is 958 MW in the extract, same as the variable-generation export.
+Checked on 8 Dec 2026 from the system and renewable data reports page:
 
-Kept:
+- System-Data-Qtr-Hourly-2022-2023_0.xlsx
+- System-Data-Qtr-Hourly-2024.xlsx
+- System-Data-Qtr-Hourly-2025-v13.xlsx
+- System-Data-Qtr-Hourly-2026-V10.xlsx, last interval 31 Oct 2026 23:45
+- System-and-Renewable-Data-Summary-Report-V31.xlsx
 
-- wind, solar, demand for ROI (MW)
-- CO2 intensity for ALL (g/kWh). No ROI intensity in the file. It stops at 17 Nov 12:45, so later hours have no CO2.
+There is a shorter 2022-2023 file with a trailing underscore on an older publication page. I use the `_0` file linked from the reports page.
 
-Weather is the hourly Open-Meteo archive, mean of Dublin, Cork, Shannon and Belmullet. November is GMT, so the hours match the grid timestamps.
+The 2026 workbook has 29,184 rows, which is every quarter hour from 1 Jan through 31 Oct. The other years match a full year as well, including the extra autumn hour and the missing spring hour.
 
-720 hours, 1 Nov 00:00 through 30 Nov 23:00. CO2 is filled on 397 of them.
+## Time
 
-## Spark (transform.py)
+`DateTime` is Irish local time. `GMT Offset` is 0 or 1 hour. UTC is local time minus that offset. On 25 Oct 2026 the local 01:00 hour appears twice, once with offset 1 and once with offset 0. Those become 00:00 UTC and 01:00 UTC. I dedupe on UTC, not on the local clock.
 
-The raw file is one long list: timestamp, series, region, value. Spark keeps the four series, averages each hour (four readings), and pivots to columns. Weather joins on the hour.
+Spark's session timezone is UTC so it does not shift the clock digits a second time.
 
-Solar meters read about -1 MW at night. I set the hourly solar average to 0 when it was negative.
+## Columns that appear and disappear
 
-other_mw = demand - wind - solar. That gap is not gas only. Imports are in it too.
+2022-2023 has no battery columns and no Greenlink. 2024 adds batteries. 2025 adds Greenlink.
 
-co2_tonnes_est = intensity * demand_mw / 1000. All-island intensity applied to ROI demand, so it is an estimate.
+Battery values start at 24 Jun 2024 15:00. Greenlink values start at 29 Jan 2025 00:00. Before the first value I use zero in the balance and leave the measured column empty. After the first value, a blank would stay blank and I would not build the remainder for that interval. In these files there are no blanks after the series starts.
 
-## Mode (recommend.py)
+EWIC is null for every 2022 interval and filled from 1 Jan 2023. Moyle is filled in 2022. I do not replace the blank EWIC with zero, and I do not pretend Moyle alone is the net import. 2022 has demand, wind, solar and hydro, and no conventional remainder.
 
-- flexible: gap is at least 60% of demand, wind speed under 15 km/h, radiation under 50 W/m2
-- solar: radiation at least 100 W/m2 and solar still under 6% of demand
-- wind: wind speed at least 20 km/h and wind still under 50% of demand
-- hold: everything else
+I drop the availability and penetration columns. Penetration is just generation over demand, which I recompute.
 
-If both solar and wind look open, I pick solar once radiation is at least 180 W/m2.
+## Signs
 
-November counts: hold 342, flexible 248, wind 79, solar 51.
+I checked the demand balance on the workbooks. With positive interconnector MW as a net import, and positive battery MW as discharge, the remainder of demand stays positive. Across complete intervals the minimum remainder is 670 MW.
 
-Midnight on 1 Nov is flexible: wind 963.8 MW, solar 0, demand 3719 MW, wind speed 13 km/h. Intensity 243 g/kWh, about 904 tonnes for that hour.
+All-island generation plus net imports averages about 53 MW above all-island demand. The remainder absorbs that. I do not have a separate losses series.
 
-## Models (model.py)
+`Inter-Jurisdictional Flow` is the flow between Ireland and Northern Ireland. I keep it and I do not add it to the GB interconnectors.
 
-Both models use the previous hour's generation and the weather of the hour being forecast. They do not use that hour's own wind or solar. First 75% of usable rows train, the rest is the test.
+## Solar
 
-CO2 linear regression, test 13 Nov 10:00 to 17 Nov 12:00 (99 hours). MAE 30 g/kWh. Those hours averaged 174 g/kWh.
+The quarter-hourly workbooks have no negative all-island solar. The dashboard mirror does, down to -167 MW. I floor solar on the 15-minute row anyway, before the hourly mean. Doing it after the mean lets one negative quarter pull the hour down.
 
-Mode logistic regression, test 23-30 Nov (180 hours). Accuracy 0.73. Macro F1 is 0.43, because most hours are hold or flexible and the wind and solar hours are harder.
+## Conventional generation
 
-co2_pred and mode_pred are blank outside the test hours.
+conventional = demand - wind - floored solar - hydro - battery balance - interconnector net.
+
+On a complete interval the six shares sum to 1. I checked the gold tables: on fully complete days the rounded share sum is 1.
+
+The annual all-island fuel mix, from the summary workbook, has gas at 45.0% of demand in 2024 and 41.9% in 2025, and coal at 1.4% then 0.5%. That is why I say the remainder is mostly gas. I do not split the 15-minute remainder with those yearly percentages.
+
+## CO2
+
+Quarter-hourly files: no CO2 column.
+
+Dashboard chart API, area co2intensity and co2emission, 1 Jan 2026: HTTP 200 and 0 rows.
+
+DashboardService.svc: HTTP 503.
+
+SEMO market-data page: no CO2 series that I could find.
+
+Summary workbook, Fuel Mix and CO2 sheet: Ireland annual gCO2/kWh from SEAI, 1990 to 2025. I store that as `data/gold/annual_co2.csv`. For this study the values are 330, 253, 224 and 197 g/kWh in 2022, 2023, 2024 and 2025.
+
+Solas33 mirror `data.solas33.com/v1/eirgrid/grid_15min/`: all-island CO2 from 28 Aug 2025 23:00 through 17 Nov 2026 12:45, with a gap from 6 Jun 2026 22:45 to 2 Jul 2026 23:00. The column is named like UTC but the demand matches the workbook's local clock, including in June when Irish summer time is in force. I join on local time. Where two physical intervals share one local clock time, I leave CO2 blank. The mirror skips the repeated 01:00 labels on 25 Oct 2026 anyway.
+
+38,680 of the joined intervals have a CO2 value, ending 31 Oct 2026 because that is where the workbook ends. Hours under 20% renewable share average 231 g/kWh. Hours at 60% or above average 131 g/kWh. Hourly correlation is -0.80.
+
+Tonnes for a quarter hour are intensity (g/kWh) times demand (MW) times 0.25 / 1000.
+
+## SNSP
+
+Stored as a fraction in these workbooks (about 0.09 to 0.77). I multiply by 100. A value above 1.5 would already be a percent, and I would leave it. Average SNSP over the whole extract is 46.0%.
+
+## Gold tables
+
+Hourly buckets are UTC hours, so the autumn change does not collapse two hours into one. Daily and weekly buckets use the Irish local date. Weeks start on Monday. A full day has at least 92 intervals, which keeps the 23-hour spring day and drops a clipped edge. Windiest and calmest use average wind MW on those full days, and on weeks with at least 6 days.
 
 ## Commands
 
 ```bash
 python scripts/run_pipeline.py
-jupyter notebook notebooks/grid_hourly.ipynb
-streamlit run streamlit_app/app.py
+python scripts/run_pipeline.py --year 2024 --month 6
 pytest -q
+jupyter notebook notebooks/system_15min.ipynb
+streamlit run streamlit_app/app.py
 ```
 
-`--refresh` downloads the two source files again.
+Supported by EirGrid Group Data.

@@ -1,0 +1,18 @@
+{
+  "checked_on": "2026-12-08",
+  "chart_api": {
+    "url": "https://www.smartgriddashboard.com/api/chart/",
+    "status": 200,
+    "row_count": 0,
+    "areas": "co2intensity,co2emission",
+    "day": "01-Jan-2026"
+  },
+  "dashboard_service": {
+    "url": "https://www.smartgriddashboard.com/DashboardService.svc/data",
+    "status": 503,
+    "body_start": "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01//EN\"\"http://www.w3.org/TR/html4/strict.dtd\">\r\n<HTML><HEAD><TITLE>Service Un"
+  },
+  "used_15min": "solas33_dashboard_mirror",
+  "mirror_index": "https://data.solas33.com/v1/eirgrid/grid_15min/",
+  "note": "15-minute CO2 is not in the quarter-hourly workbooks. The dashboard chart API and DashboardService did not return history. I use the Solas33 mirror of the dashboard where it has rows, and the annual SEAI series in the EirGrid summary workbook for the long record. I do not fill the gaps."
+}
