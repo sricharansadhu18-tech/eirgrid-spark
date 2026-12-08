@@ -55,7 +55,7 @@ c1.metric("Demand", f"{view['demand_mw'].mean():,.0f} MW")
 c2.metric("Wind", f"{view['wind_mw'].mean():,.0f} MW")
 c3.metric("Solar", f"{view['solar_mw'].mean():,.0f} MW")
 co2_mean = view["co2_g_per_kwh"].mean()
-c4.metric("CO2 intensity", "—" if pd.isna(co2_mean) else f"{co2_mean:,.0f} g/kWh")
+c4.metric("CO2 intensity", "n/a" if pd.isna(co2_mean) else f"{co2_mean:,.0f} g/kWh")
 
 long = view.melt(
     id_vars="hour",

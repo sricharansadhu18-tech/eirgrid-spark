@@ -23,12 +23,7 @@ def recommend_mode(
     wind_speed_kmh: float | None,
     shortwave_wm2: float | None,
 ) -> str:
-    """wind, solar, flexible, or hold.
-
-    flexible means the gap (demand minus wind minus solar) has to be covered
-    by gas, other thermal plant, or imports. Weather in that hour is too weak
-    to treat the gap as extra renewable output.
-    """
+    """Return wind, solar, flexible, or hold."""
     if any(_missing(v) for v in (demand_mw, wind_mw, solar_mw, wind_speed_kmh, shortwave_wm2)):
         return "hold"
     demand = float(demand_mw)
