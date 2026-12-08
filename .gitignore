@@ -1,5 +1,14 @@
-.venv/
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
 .pytest_cache/
-data/raw/
-data/hourly/
+.mypy_cache/
+.DS_Store
+*.egg-info/
+dist/
+build/
+spark-warehouse/
+metastore_db/

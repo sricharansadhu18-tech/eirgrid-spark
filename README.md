@@ -1,37 +1,124 @@
-# Hourly wind, Republic of Ireland
+# Ireland grid, November 2026
 
-EirGrid publishes wind output every 15 minutes. This script turns that into one row per hour: average actual MW, average forecast MW, and the difference.
+Hourly demand, wind, solar and CO₂ for the Republic of Ireland. Spark rolls the 15-minute feed up to one row per hour. Weather is joined on the hour. Two small models then forecast CO₂ intensity and the source call for later hours.
 
-Reports page: https://www.eirgrid.ie/grid/system-and-renewable-data-reports
+Data page: [EirGrid system and renewable reports](https://www.eirgrid.ie/grid/system-and-renewable-data-reports)
 
-The download is the variable-generation wind export for region `ROI`. Each reading has a timestamp in Ireland local time, actual MW, forecast MW, and the region. Megawatts come through as text, so the script casts them before averaging.
+**What you get**
 
-Default dates are 1–2 November 2026. Edit `DEFAULT_START` and `DEFAULT_END` in `hourly_wind.py` for another window.
+- November 2026 wind, solar and demand for ROI, plus all-island CO₂ intensity
+- Hourly weather (wind speed, solar radiation, temperature, cloud) averaged across Dublin, Cork, Shannon and Belmullet
+- One row per hour in `data/processed/hourly_grid.csv`
+- A CO₂ forecast and a source call: wind, solar, flexible, or hold
+- Jupyter charts and a Streamlit app
+- Notes on what each part is doing
 
-## Setup
+> Raw downloads stay in `data/raw/`. The hourly file the notebook and app read is in `data/processed/`.
+
+---
+
+## Project structure
+
+```text
+├── data/
+│   ├── raw/                         # 15-minute grid extract + hourly weather
+│   └── processed/                   # hourly table and model metrics
+├── src/eirgrid/                     # download → hourly Spark job → models
+│   ├── ingest.py
+│   ├── transform.py
+│   ├── recommend.py
+│   └── model.py
+├── scripts/run_pipeline.py
+├── notebooks/grid_hourly.ipynb
+├── streamlit_app/app.py
+└── notes/ANALYSIS_NOTES.md
+```
+
+---
+
+## What an hour contains
+
+| Column | What it is |
+|--------|------------|
+| `wind_mw`, `solar_mw`, `demand_mw` | ROI, megawatts, average of the four 15-minute readings |
+| `co2_g_per_kwh` | All-island CO₂ intensity. Present through 17 Nov, missing after that |
+| `co2_tonnes_est` | Intensity × ROI demand. An estimate, not an official tonne series |
+| `mode` | wind, solar, flexible, or hold |
+| `co2_pred`, `mode_pred` | Filled on the test hours only |
+
+`flexible` means demand minus wind minus solar still has to be met by gas, other thermal plant, or imports, and the weather that hour is too weak to call it extra renewable output.
+
+On 1 Nov 2026 at midnight: wind **963.8 MW**, solar **0 MW**, demand **3,719 MW**, intensity **243 g/kWh**. The call for that hour is **flexible**.
+
+---
+
+## Quick start
+
+### 1) Install and build the hourly table
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+
+python scripts/run_pipeline.py
 ```
 
-## Run
+Outputs:
+
+- `data/processed/hourly_grid.csv` (720 hours)
+- `data/processed/model_metrics.json`
+
+CO₂ forecast on 13–17 Nov: mean absolute error **30 g/kWh**. Those test hours averaged **174 g/kWh**.
+
+### 2) Notebook
 
 ```bash
-python hourly_wind.py
+jupyter notebook notebooks/grid_hourly.ipynb
 ```
 
-Output lands in `data/hourly/hourly_wind.csv`.
+### 3) Streamlit
 
 ```bash
-python hourly_wind.py --sample
+streamlit run streamlit_app/app.py
 ```
 
-That uses `data/sample/` and skips the download.
+Open http://localhost:8501
 
-On that sample, 1 Nov 2026 00:00 averages 963.8 MW against a 790.0 MW forecast. The highest hour is 1 Nov 20:00, 1339.3 MW. `forecast_error_mw` is actual minus forecast, so a positive value means the turbines beat the forecast.
+Sidebar: date range and which source calls to keep. Charts: demand / wind / solar, CO₂ actual against the forecast, and the hours that are not “hold”.
 
 ```bash
 pytest -q
 ```
+
+---
+
+## Streamlit Community Cloud
+
+1. Repo: https://github.com/sricharansadhu18-tech/eirgrid-spark
+2. Go to https://share.streamlit.io and sign in with GitHub
+3. New app →
+   - Repository: `sricharansadhu18-tech/eirgrid-spark`
+   - Branch: `main`
+   - Main file path: `streamlit_app/app.py`
+4. Deploy
+
+The app only needs the processed CSV, so use `streamlit_app/requirements.txt` if Cloud asks for a requirements file in that folder. The processed file is already in the repo.
+
+---
+
+## Tech stack
+
+| Layer | Tools |
+|-------|--------|
+| 15-minute rollup | PySpark |
+| Models | scikit-learn |
+| Charts | Matplotlib, Plotly |
+| App | Streamlit |
+| Notes | Markdown |
+
+---
+
+## Credit
+
+Code in this repo is MIT. Grid figures are EirGrid’s. Weather is from Open-Meteo. Cite EirGrid if you reuse the numbers.
