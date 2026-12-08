@@ -12,3 +12,13 @@ dist/
 build/
 spark-warehouse/
 metastore_db/
+derby.log
+
+# Raw downloads and the bronze copies stay on disk, but they are large.
+# Silver is the rebuilt 15-minute table. Gold summaries are small enough to keep.
+data/bronze/
+data/silver/
+data/landing/
+data/checkpoints/
+data/raw/
+data/processed/

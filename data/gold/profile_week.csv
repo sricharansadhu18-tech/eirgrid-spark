@@ -1,0 +1,3 @@
+is_weekend,demand_avg_mw,demand_peak_mw,demand_mwh_for_wind,wind_mwh,n_wind,n_intervals,wind_share
+False,4770.0631,7492.687,144246709.4675,47633485.0821,120960,120960,0.3302
+True,4327.3121,6762.499,52447022.5368,18514710.53,48480,48480,0.353

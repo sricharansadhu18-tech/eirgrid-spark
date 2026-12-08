@@ -1,100 +1,83 @@
-"""Forecast CO2 intensity, and the source call, from the previous hour plus weather."""
+"""CO2 intensity on the next hour, with the previous hour as a feature.
+
+I fit one linear model and I score it next to a naive forecast that just
+repeats the previous hour. Predictions stay blank where I did not score
+the row. I do not fill them with zero.
+"""
 
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LinearRegression, LogisticRegression
-from sklearn.metrics import accuracy_score, classification_report, mean_absolute_error
-from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_absolute_error
 
-CO2_FEATURES = [
-    "hour_of_day",
-    "wind_speed_kmh",
-    "shortwave_wm2",
-    "temperature_c",
-    "cloud_cover",
-    "lag_wind_mw",
-    "lag_solar_mw",
-    "lag_demand_mw",
+FEATURES = [
+    "lag_co2_g_per_kwh",
+    "hour_utc",
+    "wind_share",
+    "solar_share",
+    "demand_avg_mw",
 ]
-MODE_FEATURES = [
-    "hour_of_day",
-    "wind_speed_kmh",
-    "shortwave_wm2",
-    "temperature_c",
-    "cloud_cover",
-    "lag_wind_share",
-    "lag_solar_share",
-    "lag_demand_mw",
-]
+TARGET = "co2_avg_g_per_kwh"
 
 
 def prepare(frame: pd.DataFrame) -> pd.DataFrame:
-    out = frame.sort_values("hour").reset_index(drop=True).copy()
-    out["hour_of_day"] = pd.to_datetime(out["hour"]).dt.hour
-    demand = out["demand_mw"].replace(0, np.nan)
-    out["lag_wind_mw"] = out["wind_mw"].shift(1)
-    out["lag_solar_mw"] = out["solar_mw"].shift(1)
-    out["lag_demand_mw"] = out["demand_mw"].shift(1)
-    out["lag_wind_share"] = (out["wind_mw"] / demand).shift(1)
-    out["lag_solar_share"] = (out["solar_mw"] / demand).shift(1)
+    out = frame.sort_values("period").reset_index(drop=True).copy()
+    out["period"] = pd.to_datetime(out["period"])
+    out["hour_utc"] = out["period"].dt.hour
+    out["lag_co2_g_per_kwh"] = out[TARGET].shift(1)
+    # A gap longer than an hour is not a previous hour. Leave the lag blank.
+    gap_hours = out["period"].diff().dt.total_seconds() / 3600.0
+    out.loc[gap_hours > 1.5, "lag_co2_g_per_kwh"] = np.nan
     return out
 
 
-def _split(frame: pd.DataFrame, feature_cols: list[str], target: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    ready = frame.dropna(subset=feature_cols + [target])
-    if len(ready) < 8:
-        raise RuntimeError(f"not enough rows to fit {target}")
-    cut = max(int(len(ready) * 0.75), 1)
-    if cut >= len(ready):
-        cut = len(ready) - 1
-    return ready.iloc[:cut].copy(), ready.iloc[cut:].copy()
-
-
 def fit_co2(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    train, test = _split(frame, CO2_FEATURES, "co2_g_per_kwh")
+    ready = prepare(frame)
+    usable = ready.dropna(subset=FEATURES + [TARGET]).copy()
+    if len(usable) < 48:
+        raise RuntimeError(f"not enough hours with CO2 to fit a model ({len(usable)})")
+    cut = int(len(usable) * 0.75)
+    if cut >= len(usable):
+        cut = len(usable) - 1
+    train = usable.iloc[:cut]
+    test = usable.iloc[cut:]
     model = LinearRegression()
-    model.fit(train[CO2_FEATURES], train["co2_g_per_kwh"])
-    pred = model.predict(test[CO2_FEATURES])
-    mae = float(mean_absolute_error(test["co2_g_per_kwh"], pred))
-    scored = frame.copy()
-    scored["co2_pred"] = np.nan
-    scored.loc[test.index, "co2_pred"] = [round(float(value), 1) for value in pred]
+    model.fit(train[FEATURES], train[TARGET])
+    predicted = model.predict(test[FEATURES])
+    baseline = test["lag_co2_g_per_kwh"].to_numpy()
+    actual = test[TARGET].to_numpy()
+    model_mae = float(mean_absolute_error(actual, predicted))
+    baseline_mae = float(mean_absolute_error(actual, baseline))
+    scored = ready.copy()
+    scored["co2_predicted_g_per_kwh"] = np.nan
+    scored["co2_baseline_g_per_kwh"] = np.nan
+    scored.loc[test.index, "co2_predicted_g_per_kwh"] = np.round(predicted, 2)
+    scored.loc[test.index, "co2_baseline_g_per_kwh"] = np.round(baseline, 2)
+    beats = model_mae < baseline_mae - 0.05
+    if beats:
+        note = (
+            f"The model MAE is {model_mae:.1f} g/kWh and the previous-hour baseline "
+            f"is {baseline_mae:.1f} g/kWh, so the model is a bit closer on this test."
+        )
+    else:
+        note = (
+            f"The model MAE is {model_mae:.1f} g/kWh. The previous-hour baseline is "
+            f"{baseline_mae:.1f} g/kWh. The model does not beat that baseline."
+        )
     metrics = {
-        "target": "co2_g_per_kwh",
+        "target": TARGET,
+        "kind": "predicted",
+        "features": FEATURES,
         "train_rows": int(len(train)),
         "test_rows": int(len(test)),
-        "test_from": str(test["hour"].iloc[0]),
-        "test_to": str(test["hour"].iloc[-1]),
-        "mae_g_per_kwh": round(mae, 1),
-        "mean_actual_g_per_kwh": round(float(test["co2_g_per_kwh"].mean()), 1),
-    }
-    return scored, metrics
-
-
-def fit_mode(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    train, test = _split(frame, MODE_FEATURES, "mode")
-    scaler = StandardScaler()
-    x_train = scaler.fit_transform(train[MODE_FEATURES])
-    x_test = scaler.transform(test[MODE_FEATURES])
-    model = LogisticRegression(max_iter=500)
-    model.fit(x_train, train["mode"])
-    pred = model.predict(x_test)
-    accuracy = float(accuracy_score(test["mode"], pred))
-    report = classification_report(test["mode"], pred, output_dict=True, zero_division=0)
-    scored = frame.copy()
-    scored["mode_pred"] = pd.NA
-    scored.loc[test.index, "mode_pred"] = pred
-    metrics = {
-        "target": "mode",
-        "train_rows": int(len(train)),
-        "test_rows": int(len(test)),
-        "test_from": str(test["hour"].iloc[0]),
-        "test_to": str(test["hour"].iloc[-1]),
-        "accuracy": round(accuracy, 3),
-        "macro_f1": round(float(report["macro avg"]["f1-score"]), 3),
-        "labels": sorted(model.classes_.tolist()),
-        "test_counts": {k: int(v) for k, v in test["mode"].value_counts().to_dict().items()},
+        "test_from": str(test["period"].iloc[0]),
+        "test_to": str(test["period"].iloc[-1]),
+        "model_mae_g_per_kwh": round(model_mae, 2),
+        "baseline_mae_g_per_kwh": round(baseline_mae, 2),
+        "beats_baseline": bool(beats),
+        "mean_actual_g_per_kwh": round(float(actual.mean()), 2),
+        "note": note,
     }
     return scored, metrics

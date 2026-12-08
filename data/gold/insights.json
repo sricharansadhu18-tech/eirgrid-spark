@@ -1,0 +1,49 @@
+{
+  "questions": [
+    {
+      "question": "How much of demand did wind cover in each season?",
+      "answer": "autumn: wind was 35.4% of demand on 40,820 valid slots; spring: wind was 32.0% of demand on 44,140 valid slots; summer: wind was 26.0% of demand on 44,160 valid slots; winter: wind was 40.6% of demand on 40,320 valid slots.",
+      "kind": "derived from measured wind and demand"
+    },
+    {
+      "question": "When does the conventional remainder carry more of demand?",
+      "answer": "The highest average conventional share is at local hour 19:00, 49.1%, from 2,564 slots. On the calmest fifth of days with a complete mix, conventional covered 60.5% of demand. On the windiest fifth it covered 30.9%.",
+      "kind": "derived"
+    },
+    {
+      "question": "How has demand changed since 2022?",
+      "answer": "2022: average 4,455 MW, peak 7,015 MW (35,040 demand readings) 2023: average 4,531 MW, peak 6,828 MW (35,040 demand readings) 2024: average 4,661 MW, peak 7,131 MW (35,136 demand readings) 2025: average 4,762 MW, peak 7,493 MW (35,040 demand readings) 2026: average 4,842 MW, peak 7,339 MW (29,184 demand readings) The highest peak in a full year is 7,493 MW in 2025, +6.8% versus 2022. 2026 is only part of the year in this file (peak so far 7,339 MW).",
+      "kind": "measured demand"
+    },
+    {
+      "question": "Which week was the cleanest, and which was the dirtiest?",
+      "answer": "Cleanest week starting 2025-10-27: average 135 g/kWh (672 readings). Dirtiest week starting 2026-08-10: average 223 g/kWh (672 readings). Weeks with thinner CO2 coverage are left out.",
+      "kind": "measured CO2 intensity"
+    },
+    {
+      "question": "What do the interconnectors do on calm days?",
+      "answer": "On 129 calm days the average interconnector flow was 1,170 MW (positive means net import), 24.9% of demand. On 129 windy days it was 221 MW, 4.6% of demand. Days missing any link are excluded, not treated as zero flow.",
+      "kind": "derived from measured flows"
+    },
+    {
+      "question": "How much demand does solar cover on a summer afternoon?",
+      "answer": "Summer, local hours 10:00 to 16:00: solar was 8.4% of demand (12,880 slots). Summer outside those hours: 1.8%. Other seasons, same daytime hours: 3.9%. This uses the corrected solar column, so a negative meter reading counts as zero generation. Blanks are excluded.",
+      "kind": "derived from measured solar"
+    },
+    {
+      "question": "What share of demand came from wind, solar and hydro each year?",
+      "answer": "2022: 37.0% (35,040 slots with wind, solar and hydro); 2023: 38.0% (35,040 slots with wind, solar and hydro); 2024: 36.0% (35,136 slots with wind, solar and hydro); 2025: 36.9% (35,040 slots with wind, solar and hydro); 2026: 39.5% (29,184 slots with wind, solar and hydro). Batteries and imports are not in this share.",
+      "kind": "derived"
+    },
+    {
+      "question": "Does weekend demand look different from weekday demand?",
+      "answer": "weekday average demand 4,770 MW, wind share 33.0%; weekend average demand 4,327 MW, wind share 35.3%.",
+      "kind": "measured demand, derived wind share"
+    },
+    {
+      "question": "Is the thermal plant mostly gas?",
+      "answer": "In the ENTSO-E 30-minute series for Ireland, gas was 71.6% of fossil generation (coal 11.7%, peat 4.1%, oil 12.6%). That uses 70700 slots where all four fuels were present, and drops 14020 incomplete slots. This is the Republic, not the all-island total, and I do not turn it into a CO2 intensity.",
+      "kind": "derived share of measured ENTSO-E fuels"
+    }
+  ]
+}
