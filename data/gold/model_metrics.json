@@ -1,0 +1,20 @@
+{
+  "target": "co2_avg_g_per_kwh",
+  "kind": "predicted",
+  "features": [
+    "lag_co2_g_per_kwh",
+    "hour_utc",
+    "wind_share",
+    "solar_share",
+    "demand_avg_mw"
+  ],
+  "train_rows": 7250,
+  "test_rows": 2417,
+  "test_from": "2026-07-23 05:00:00",
+  "test_to": "2026-10-31 23:00:00",
+  "model_mae_g_per_kwh": 7.74,
+  "baseline_mae_g_per_kwh": 8.36,
+  "beats_baseline": true,
+  "mean_actual_g_per_kwh": 175.09,
+  "note": "The model MAE is 7.7 g/kWh and the previous-hour baseline is 8.4 g/kWh, so the model is a bit closer on this test."
+}

@@ -1,61 +1,98 @@
 #!/usr/bin/env python3
-"""Download November 2026, build the hourly table, fit the two models."""
+"""Download the workbooks, build silver and gold, and write the findings.
+
+Bronze files that are already on disk are left as they are.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from eirgrid.ingest import ensure_raw
-from eirgrid.model import fit_co2, fit_mode, prepare
-from eirgrid.recommend import add_mode
-from eirgrid.transform import hourly_grid, start_spark
+from eirgrid.bronze import convert_workbooks
+from eirgrid.columns import COLUMN_KINDS
+from eirgrid.download import download_co2, download_history
+from eirgrid.fossil import download_fossil, fossil_shares
+from eirgrid.gold import build_gold, write_gold
+from eirgrid.insights import build_insights
+from eirgrid.model import fit_co2
+from eirgrid.paths import BRONZE_CO2, BRONZE_CSV, GOLD
+from eirgrid.silver import build_silver, write_silver
+from eirgrid.spark_session import start_spark
 
-PROCESSED = ROOT / "data" / "processed"
-HOURLY_CSV = PROCESSED / "hourly_grid.csv"
-METRICS_JSON = PROCESSED / "model_metrics.json"
+import pandas as pd
+
+
+def _years(args: argparse.Namespace) -> set[int]:
+    if args.year:
+        return set(args.year)
+    return set(range(args.from_year, args.to_year + 1))
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build the hourly Ireland grid table")
-    parser.add_argument("--refresh", action="store_true", help="download the source files again")
+    parser = argparse.ArgumentParser(description="Build the all-island electricity tables")
+    parser.add_argument("--year", type=int, action="append", help="workbook year, repeatable")
+    parser.add_argument("--month", type=int, help="limit the CO2 archive download to this month")
+    parser.add_argument("--from-year", type=int, default=2022)
+    parser.add_argument("--to-year", type=int, default=2026)
+    parser.add_argument("--skip-download", action="store_true")
     args = parser.parse_args()
+    years = _years(args)
 
-    grid_csv, weather_csv = ensure_raw(refresh=args.refresh)
-    print(f"Grid file: {grid_csv}")
-    print(f"Weather file: {weather_csv}")
+    if not args.skip_download:
+        workbooks = download_history(years)
+        convert_workbooks(workbooks)
+        download_co2(years, month=args.month)
+        download_fossil(date(min(years), 1, 1), date(max(years), 10, 31))
+    else:
+        workbooks = sorted(BRONZE_CSV.glob("System-Data-Qtr-Hourly-*.csv"))
+
+    csv_paths = sorted(BRONZE_CSV.glob("System-Data-Qtr-Hourly-*.csv"))
+    if args.year:
+        wanted = []
+        for path in csv_paths:
+            if any(str(year) in path.name for year in years):
+                wanted.append(path)
+        csv_paths = wanted or csv_paths
+    if not csv_paths:
+        raise SystemExit("No bronze CSV files. Run without --skip-download.")
 
     spark = start_spark()
     try:
-        hourly = hourly_grid(spark, grid_csv, weather_csv).toPandas()
+        silver = build_silver(spark, csv_paths, BRONZE_CO2)
+        write_silver(silver)
+        tables = build_gold(spark.read.parquet(str(ROOT / "data" / "silver" / "system_15min")))
+        written = write_gold(tables)
     finally:
         spark.stop()
 
-    hourly["hour"] = hourly["hour"].dt.strftime("%Y-%m-%d %H:%M")
-    hourly = add_mode(hourly)
-    hourly = prepare(hourly)
-    hourly, co2_metrics = fit_co2(hourly)
-    hourly, mode_metrics = fit_mode(hourly)
+    fossil_path = ROOT / "data" / "bronze" / "fossil" / "ie_fossil_30min.csv"
+    fossil = fossil_shares(fossil_path) if fossil_path.exists() else None
+    if fossil:
+        (GOLD / "fossil_summary.json").write_text(json.dumps(fossil, indent=2) + "\n", encoding="utf-8")
 
-    PROCESSED.mkdir(parents=True, exist_ok=True)
-    hourly.to_csv(HOURLY_CSV, index=False)
-    metrics = {
-        "rows": int(len(hourly)),
-        "co2_hours": int(hourly["co2_g_per_kwh"].notna().sum()),
-        "mode_counts": {k: int(v) for k, v in hourly["mode"].value_counts().to_dict().items()},
-        "co2": co2_metrics,
-        "mode": mode_metrics,
-    }
-    METRICS_JSON.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
-    print(f"Hourly rows: {len(hourly)}")
-    print(f"Wrote {HOURLY_CSV}")
-    print(f"Wrote {METRICS_JSON}")
-    print(json.dumps(metrics, indent=2))
+    kinds = pd.DataFrame(COLUMN_KINDS, columns=["column", "kind", "meaning"])
+    kinds.to_csv(GOLD / "column_kinds.csv", index=False)
+
+    insights = build_insights(GOLD, fossil)
+    for item in insights["questions"]:
+        print(item["question"])
+        print(item["answer"])
+        print()
+
+    hourly = pd.read_csv(written["hourly"])
+    try:
+        _scored, metrics = fit_co2(hourly)
+    except RuntimeError as error:
+        metrics = {"kind": "predicted", "note": str(error), "beats_baseline": None}
+    (GOLD / "model_metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    print(metrics.get("note"))
 
 
 if __name__ == "__main__":
