@@ -6,6 +6,12 @@ EirGrid's system demand is the electricity production required to meet national 
 
 Supported by EirGrid Group Data.
 
+## Live page
+
+`streamlit run streamlit_app/app.py` serves the history page and the live day. The live day is [http://localhost:8501/live_dashboard](http://localhost:8501/live_dashboard).
+
+Streamlit Community Cloud can host that same app from this repository. Main file path: `streamlit_app/app.py`. The public live page is the Cloud address plus `/live_dashboard`.
+
 ## Data handling
 
 I keep three rules in the code.
