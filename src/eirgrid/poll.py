@@ -19,6 +19,29 @@ from eirgrid.storage import write_text_new
 CHART = "https://www.smartgriddashboard.com/api/chart/"
 INTERCONN = "https://www.interconn.smartgriddashboard.com/api/Interconnector/{start}/{end}/{region}"
 
+# FieldName values the chart API uses. demandactual arrives as SYSTEM_DEMAND.
+WATCHED_FIELDS = (
+    "WIND_ACTUAL",
+    "WIND_FCAST",
+    "SOLAR_ACTUAL",
+    "SOLAR_FCAST",
+    "SYSTEM_DEMAND",
+    "CO2_INTENSITY",
+    "CO2_EMISSIONS",
+)
+
+
+def fields_without_values(counts: dict[str, int]) -> list[str]:
+    """Series we asked for that came back with no numbers at all."""
+    return [name for name in WATCHED_FIELDS if counts.get(name, 0) == 0]
+
+
+def format_poll_stamp(stamp: str) -> str:
+    """20261216T192932Z becomes 2026-12-16 19:29:32 UTC. Anything else is returned as it arrived."""
+    if len(stamp) == 16 and stamp[8] == "T" and stamp.endswith("Z") and stamp[:8].isdigit():
+        return f"{stamp[0:4]}-{stamp[4:6]}-{stamp[6:8]} {stamp[9:11]}:{stamp[11:13]}:{stamp[13:15]} UTC"
+    return stamp
+
 
 def _get(url: str) -> dict:
     request = urllib.request.Request(
@@ -68,11 +91,7 @@ def poll(day: date, region: str = "ALL", landing: Path = LANDING) -> list[Path]:
         "region": region,
         "rows": len(rows),
         "fields_with_values": counts,
-        "empty_fields": [
-            name
-            for name in ("SYSTEM_DEMAND", "CO2_INTENSITY", "CO2_EMISSIONS", "DEMAND_ACTUAL")
-            if counts.get(name, 0) == 0
-        ],
+        "empty_fields": fields_without_values(counts),
     }
     note_path = landing / f"chart_status_{region}_{day.strftime('%Y%m%d')}_{stamp}.json"
     if write_text_new(note_path, json.dumps(note, indent=2) + "\n"):
