@@ -10,7 +10,7 @@ Supported by EirGrid Group Data.
 
 `streamlit run streamlit_app/app.py` serves the history page and the live day. The live day is [http://localhost:8501/live_dashboard](http://localhost:8501/live_dashboard).
 
-Streamlit Community Cloud can host that same app from this repository. Main file path: `streamlit_app/app.py`. The public live page is the Cloud address plus `/live_dashboard`.
+`share/` is a web page of that same live day, for a link you can send to someone else. It reads the Smart Grid Dashboard when the page opens. Blanks stay blank, and forecasts stay labelled as forecasts. The public address is assigned when that page is published. Until then, the running app is only on a machine that has started it.
 
 ## Data handling
 
