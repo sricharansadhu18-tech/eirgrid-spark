@@ -6,6 +6,12 @@ EirGrid's system demand is the electricity production required to meet national 
 
 Supported by EirGrid Group Data.
 
+## Live page
+
+`streamlit run streamlit_app/app.py` serves the history page and the live day. The live day is [http://localhost:8501/live_dashboard](http://localhost:8501/live_dashboard).
+
+`share/` is a web page of that same live day, for a link you can send to someone else. It reads the Smart Grid Dashboard when the page opens. Blanks stay blank, and forecasts stay labelled as forecasts. The public address is assigned when that page is published. Until then, the running app is only on a machine that has started it.
+
 ## Data handling
 
 I keep three rules in the code.
@@ -35,7 +41,7 @@ Credit for that archive: Solas33 Data Hub (data.solas33.com). The original publi
 
 For the fossil split I use ENTSO-E generation for Ireland (the Republic, not the all-island total) at 30 minutes, via energy-charts.info (Fraunhofer ISE). I use it only to say what the thermal plant is made of. I do not turn it into a grammes per kWh series.
 
-The live poll hits `smartgriddashboard.com/api/chart` every 15 minutes for wind and solar, actual and forecast. Demand and CO2 still come back empty.
+The live poll hits `smartgriddashboard.com/api/chart` for wind and solar, actual and forecast, and it also asks for demand and CO2. When a field comes back empty I keep the file and I do not fill it.
 
 `python scripts/run_pipeline.py --year 2024` fetches the workbook that contains that year. `--year 2026 --month 11` limits the CO2 archive request to November 2026. The raw files are not stored in git.
 
@@ -112,8 +118,10 @@ The model MAE is 7.7 g/kWh. The naive previous-hour baseline is 8.4 g/kWh. The m
 
 ## Limits
 
-The 2026 workbook stops on 31 October 2026. EWIC is blank for 2022, batteries start on 24 June 2024, and Greenlink starts on 29 January 2025, so the conventional remainder and the full interconnector net exist only from that January date. CO2 intensity is missing before 28 August 2025, thin in places after that, and absent after 17 November 2026 on the archive. The live dashboard was not serving demand or CO2 when I checked. I do not have a metered gas and coal split for the all-island system.
+The 2026 workbook stops on 31 October 2026. EWIC is blank for 2022, batteries start on 24 June 2024, and Greenlink starts on 29 January 2025, so the conventional remainder and the full interconnector net exist only from that January date. CO2 intensity is missing before 28 August 2025, thin in places after that, and absent after 17 November 2026 on the archive. The live page shows demand and CO2 only for the slots the dashboard actually returns. I do not have a metered gas and coal split for the all-island system.
 
 ## App
 
 `streamlit run streamlit_app/app.py` opens a date filter, an hourly, daily or weekly toggle, a stacked mix, demand and interconnector lines, and a CO2 line. The short notes above the charts change with the filter. The page carries the EirGrid credit, and it says which series are measured and which are derived.
+
+The Live dashboard page polls one day from the Smart Grid Dashboard. It draws wind and solar actuals and forecasts, demand, CO2 and the interconnectors. A slot the dashboard left blank stays blank, including hours that have not happened yet. Each poll writes a new file under `data/landing/stream` and leaves the previous file as it was.
